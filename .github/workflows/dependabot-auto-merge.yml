@@ -25,6 +25,8 @@ jobs:
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
 
     steps:
       - name: Checkout Repository
@@ -36,7 +38,21 @@ jobs:
           python-version: '3.x'
 
       - name: Auto-Merge Verified Dependabot PRs
+        id: merge
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: python .github/scripts/auto-merge-dependabot.py
+
+  release:
+    needs: auto-merge
+    if: needs.auto-merge.outputs.merged == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/reusable-release.yml
+    with:
+      branch: master
+      artifact_prefix: GeradorDeSenhas
+      java_version: '25'
+      force_release: false
+    secrets: inherit

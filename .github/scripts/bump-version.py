@@ -78,6 +78,10 @@ def determine_bump(commit_messages: Sequence[str]) -> str:
             has_breaking = True
             continue
 
+        lower_msg = msg.lower()
+        if 'cve-' in lower_msg or 'security' in lower_msg or 'vulnerability' in lower_msg:
+            has_fix = True
+
         match = CONVENTIONAL_HEADER_PATTERN.match(header)
         if match:
             commit_type = match.group(1).lower()

@@ -21,18 +21,27 @@ def is_dependabot_author(pr: dict[str, Any]) -> bool:
     login = str(author.get('login') or '').strip().lower()
     if login not in ALLOWED_AUTHORS:
         return False
-    # Quando a API GraphQL informa is_bot explicitamente, exige que seja bot (evita usuário comum)
     if 'is_bot' in author and not author.get('is_bot'):
         return False
     return True
 
 
-def checks_passed(pr: dict[str, Any]) -> bool:
+def is_security_pr(pr: dict[str, Any]) -> bool:
+    labels = pr.get('labels') or []
+    for label in labels:
+        name = str(label.get('name') if isinstance(label, dict) else label).strip().lower()
+        if 'security' in name:
+            return True
+    title = str(pr.get('title') or '').lower()
+    return 'cve-' in title or 'security' in title
+
+
+def checks_passed(pr: dict[str, Any], required_checks: Sequence[str] = (REQUIRED_CHECK_NAME,)) -> bool:
     checks = pr.get('statusCheckRollup') or []
     if not checks:
         return False
 
-    required_passed = False
+    passed_names: set[str] = set()
     for check in checks:
         name = str(check.get('name') or check.get('context') or '').strip()
         if name in IGNORED_CHECK_NAMES:
@@ -43,24 +52,23 @@ def checks_passed(pr: dict[str, Any]) -> bool:
             conclusion = str(check.get('conclusion') or '').upper()
             if status != 'COMPLETED' or conclusion not in PASSING_CONCLUSIONS:
                 return False
-            if name == REQUIRED_CHECK_NAME and conclusion == 'SUCCESS':
-                required_passed = True
+            if conclusion == 'SUCCESS':
+                passed_names.add(name)
         else:
             state = str(check.get('state') or '').upper()
             if state != 'SUCCESS':
                 return False
-            if name == REQUIRED_CHECK_NAME:
-                required_passed = True
+            passed_names.add(name)
 
-    return required_passed
+    return all(req in passed_names for req in required_checks)
 
 
-def evaluate_pr(pr: dict[str, Any]) -> str:
+def evaluate_pr(pr: dict[str, Any], required_checks: Sequence[str] = (REQUIRED_CHECK_NAME,)) -> str:
     if pr.get('isDraft'):
         return 'SKIP_DRAFT'
     if not is_dependabot_author(pr):
         return 'SKIP_AUTHOR'
-    if not checks_passed(pr):
+    if not checks_passed(pr, required_checks):
         return 'SKIP_CHECKS'
 
     mergeable = str(pr.get('mergeable') or 'UNKNOWN').upper()
@@ -71,17 +79,26 @@ def evaluate_pr(pr: dict[str, Any]) -> str:
     return 'MERGE'
 
 
+def write_github_output(name: str, value: str) -> None:
+    output_path = os.environ.get('GITHUB_OUTPUT', '').strip()
+    if output_path:
+        with open(output_path, 'a', encoding='utf-8') as f:
+            f.write(f'{name}={value}\n')
+
+
 def fetch_open_dependabot_prs(repo: str) -> list[dict[str, Any]]:
     stdout, stderr, code = run_cmd([
         'gh', 'pr', 'list',
         '--repo', repo,
         '--author', 'app/dependabot',
         '--state', 'open',
-        '--json', 'number,title,author,isDraft,mergeable,headRefOid,statusCheckRollup',
+        '--json', 'number,title,author,labels,isDraft,mergeable,headRefOid,statusCheckRollup',
     ])
     if code != 0:
         raise RuntimeError(f'Falha ao listar PRs do Dependabot: {stderr}')
-    return json.loads(stdout) if stdout else []
+    prs = json.loads(stdout) if stdout else []
+    # Prioriza PRs de segurança (CVE) primeiro na fila de merge
+    return sorted(prs, key=lambda pr: (0 if is_security_pr(pr) else 1, int(pr.get('number', 0))))
 
 
 def refresh_mergeable(repo: str, pr_number: int) -> str:
@@ -151,6 +168,9 @@ def main() -> None:
         print('Erro: variável de ambiente REPO não definida.')
         sys.exit(1)
 
+    raw_required = os.environ.get('REQUIRED_CHECKS', REQUIRED_CHECK_NAME).strip()
+    required_checks = [c.strip() for c in raw_required.split(',') if c.strip()] or [REQUIRED_CHECK_NAME]
+
     prs = fetch_open_dependabot_prs(repo)
     print(f'PRs abertos do Dependabot encontrados: {len(prs)}')
 
@@ -158,12 +178,13 @@ def main() -> None:
     for pr in prs:
         number = int(pr['number'])
         title = pr.get('title', '')
+        security_tag = ' [SECURITY]' if is_security_pr(pr) else ''
 
         if merged_any or str(pr.get('mergeable') or 'UNKNOWN').upper() == 'UNKNOWN':
             pr['mergeable'] = refresh_mergeable(repo, number)
 
-        decision = evaluate_pr(pr)
-        print(f'PR #{number} ("{title}") -> decisão: {decision}')
+        decision = evaluate_pr(pr, required_checks)
+        print(f'PR #{number}{security_tag} ("{title}") -> decisão: {decision}')
 
         if decision == 'MERGE':
             if merge_pr(repo, number):
@@ -173,6 +194,7 @@ def main() -> None:
         elif decision == 'REBASE':
             request_dependabot_rebase(repo, number)
 
+    write_github_output('merged', 'true' if merged_any else 'false')
     if merged_any:
         print('Pelo menos um PR do Dependabot foi aceito automaticamente.')
     else:
@@ -181,4 +203,3 @@ def main() -> None:
 
 if __name__ == '__main__':
     main()
-

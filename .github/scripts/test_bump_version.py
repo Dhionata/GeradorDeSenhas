@@ -18,6 +18,7 @@ class BumpVersionTests(unittest.TestCase):
     def test_determine_bump_priority(self) -> None:
         self.assertEqual(bump_version.determine_bump(['refactor: ajusta SOLID']), 'REVISION')
         self.assertEqual(bump_version.determine_bump(['fix: corrige NPE no filtro']), 'PATCH')
+        self.assertEqual(bump_version.determine_bump(['chore(deps): bump lib (CVE-2026-1234)']), 'PATCH')
         self.assertEqual(bump_version.determine_bump(['fix: algo', 'feat(ui): barra de força']), 'MINOR')
         self.assertEqual(bump_version.determine_bump(['feat!: nova api']), 'MAJOR')
         self.assertEqual(
