@@ -1,3 +1,30 @@
-# Project exclude paths
-/out/
-/.idea/
+### Gradle ###
+.gradle/
+.gradle-user-home/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### VS Code ###
+.vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Temporary / CI ###
+new_version.txt
+changelog.txt
+previous_release/
+/logs/
