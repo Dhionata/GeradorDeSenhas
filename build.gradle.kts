@@ -14,7 +14,7 @@ application {
 dependencies {
     implementation("com.formdev:flatlaf:3.8")
     testImplementation(kotlin("test"))
-    testImplementation("org.junit.jupiter:junit-jupiter-params:5.10.1")
+    testImplementation("org.junit.jupiter:junit-jupiter-params:6.1.3")
 }
 
 kotlin {
