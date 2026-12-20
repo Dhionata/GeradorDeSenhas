@@ -35,6 +35,8 @@ Todas as releases publicam:
 gh attestation verify GeradorDeSenhas-*-windows-x64-installer.msi --owner Dhionata
 ```
 
+> Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Consulte nossa [Política de Assinatura de Código](CODE_SIGNING_POLICY.md).
+
 ---
 
 ## 🛠️ Desenvolvimento e Build Local
