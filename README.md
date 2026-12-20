@@ -62,3 +62,10 @@ gh attestation verify GeradorDeSenhas-*-windows-x64-installer.msi --owner Dhiona
 ## 🔒 Segurança
 
 Consulte [SECURITY.md](SECURITY.md) para reportar vulnerabilidades ou verificar a autenticidade dos binários distribuídos.
+
+---
+
+## 📄 Licença
+
+Distribuído sob a licença **GNU General Public License v3.0 (GPL-3.0)**. Consulte [LICENSE](LICENSE) para detalhes.
+Você pode usar, baixar e modificar livremente, mantendo os créditos originais, o registro de alterações e a mesma licença aberta em redistribuições.

@@ -76,6 +76,7 @@ jobs:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
+      actions: read
       id-token: write
       attestations: write
     uses: ./.github/workflows/reusable-release.yml
@@ -89,5 +90,6 @@ jobs:
       runtime_modules: 'java.base,java.desktop,java.logging'
       java_options: '--enable-native-access=ALL-UNNAMED'
       upgrade_uuid: '1ea3c751-c152-4159-a84e-ca3bf69be90a'
+      signpath_project_slug: 'gerador-de-senhas'
       force_release: ${{ github.event_name == 'workflow_dispatch' }}
     secrets: inherit
