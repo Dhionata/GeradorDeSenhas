@@ -129,6 +129,7 @@ class PasswordGeneratorFrame(
 
     private fun configureWindow() {
         defaultCloseOperation = DISPOSE_ON_CLOSE
+        AppWindowIconLoader.applyTo(this)
         contentPane = rootPanel
         addWindowListener(
             object : WindowAdapter() {

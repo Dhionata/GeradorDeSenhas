@@ -90,6 +90,7 @@ jobs:
       runtime_modules: 'java.base,java.desktop,java.logging'
       java_options: '--enable-native-access=ALL-UNNAMED'
       upgrade_uuid: '1ea3c751-c152-4159-a84e-ca3bf69be90a'
+      icon_path: 'src/main/resources/icons/app.ico'
       signpath_project_slug: 'gerador-de-senhas'
       force_release: ${{ github.event_name == 'workflow_dispatch' }}
     secrets: inherit
