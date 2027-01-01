@@ -12,7 +12,7 @@ application {
 }
 
 dependencies {
-    implementation("com.formdev:flatlaf:3.8")
+    implementation("com.formdev:flatlaf:3.8.1")
     testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter-params:6.1.3")
 }
